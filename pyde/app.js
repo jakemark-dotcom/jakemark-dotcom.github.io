@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "b59c89822ab2";
+  const APP_VERSION = "6134edc8a325";
   const ASSET_COUNT = 22;
   const COURSE = self.COURSE;
   const MODS = COURSE.modules;
@@ -64,6 +64,23 @@
   let nextId = 1;
   let queue = Promise.resolve();
 
+  let pyFatal = null;
+
+  // Python needs WebAssembly exception handling (Safari 15.2+, iPadOS 16.4+ for this app).
+  const wasmOk = typeof WebAssembly === "object" && typeof WebAssembly.Tag === "function";
+
+  function showFatal(detail) {
+    pyFatal = detail;
+    setPy("error", "Python couldn't start");
+    const tooOld = !wasmOk || /WebAssembly|Tag is not|not a constructor/.test(detail);
+    openModal("Python couldn't start", el("div", { class: "stack" },
+      el("p", { text: tooOld
+        ? "This device's browser is too old to run Python. Update your iPad (Settings → General → Software Update) to iPadOS 16.4 or newer, then open the app again."
+        : "Something went wrong while starting Python. Close the app completely and open it again. If you're offline and this is the first launch, connect to the internet once so the app can finish downloading." }),
+      el("p", { class: "muted", text: "Details: " + String(detail).split("\n")[0] })),
+    [btn("Try again", "primary", () => { closeModal(); restartWorker("Python was restarted."); })]);
+  }
+
   function setPy(state, text) {
     const pill = $("#pyStatus");
     pill.className = "pill " + state;
@@ -72,6 +89,8 @@
 
   function startWorker() {
     pyReady = false;
+    pyFatal = null;
+    if (!wasmOk) { setPy("error", "Python unavailable"); return; }
     setPy("loading", "Starting Python…");
     worker = new Worker("worker.js");
     worker.onmessage = (event) => {
@@ -83,9 +102,8 @@
         pyInfo = msg;
         setPy("ready", "Python " + msg.python);
       } else if (msg.type === "fatal") {
-        setPy("error", "Python failed to start");
         console.error(msg.text);
-        toast("Python couldn't start: " + msg.text.split("\n")[0], null, null, 8000);
+        showFatal(msg.text);
       } else if (msg.type === "result" || msg.type === "error") {
         const job = pending.get(msg.id);
         if (!job) return;
@@ -97,13 +115,18 @@
       }
     };
     worker.onerror = (event) => {
-      setPy("error", "Python error");
-      console.error(event.message || event);
+      const text = event.message || "the Python worker failed to load";
+      console.error(text);
+      for (const job of pending.values()) { clearTimeout(job.timer); job.reject(new Error(text)); }
+      pending.clear();
+      if (!pyReady) showFatal(text);
+      else setPy("error", "Python error");
     };
   }
 
   function restartWorker(reason) {
     if (worker) worker.terminate();
+    worker = null;
     for (const job of pending.values()) {
       clearTimeout(job.timer);
       job.reject(new Error(reason));
@@ -120,6 +143,12 @@
         restartWorker(`Stopped after ${timeoutMs / 1000} seconds. Is there an infinite loop? Python was restarted; your code is safe.`);
       }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
+      if (!worker) {
+        clearTimeout(timer);
+        pending.delete(id);
+        reject(new Error(pyFatal ? "Python couldn't start: " + String(pyFatal).split("\n")[0] : "Python isn't available on this device."));
+        return;
+      }
       worker.postMessage({ ...msg, id });
     });
     const result = queue.then(run, run);
@@ -316,10 +345,13 @@
   });
 
   // editing keys: act on pointerdown and keep the editor focused, so the on-screen keyboard stays up
+  // (a tap also fires a click afterwards - only act on that click if no pointer press just handled it,
+  //  which leaves the click for keyboard users)
   for (const b of $$(".keys button")) {
+    let pressedAt = 0;
     const act = () => { const ed = activeEditor(); if (ed) ed[b.dataset.key](); };
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); act(); });
-    b.addEventListener("click", (e) => { if (e.detail === 0) act(); });
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); pressedAt = Date.now(); act(); });
+    b.addEventListener("click", () => { if (Date.now() - pressedAt > 1000) act(); });
   }
 
   // ------------------------------------------------------------------ results
@@ -373,6 +405,7 @@
     $("#pipelineBtn").disabled = !!label;
     $("#consoleRun").disabled = !!label;
     $("#stopBtn").hidden = !label;
+    if (current.module) renderResults(current.module);
   }
 
   async function runCheck() {
@@ -382,7 +415,6 @@
     showPanelTab("results");
     expandPanel();
     setBusy(pyReady ? "Running checks…" : "Waiting for Python to start…");
-    renderResults(id);
     try {
       const data = await callPython({ op: "check", module: id, code: editors[id].editor.getValue() });
       lastResults[id] = data;
@@ -398,15 +430,18 @@
       lastResults[id] = { failure: err.message };
     } finally {
       setBusy(null);
-      renderResults(id);
-      $("#results").scrollTop = 0;
+      if (current.module === id) $("#results").scrollTop = 0;
     }
   }
   $("#checkBtn").addEventListener("click", runCheck);
   $("#stopBtn").addEventListener("click", () => restartWorker("Stopped. Python was restarted; your code is safe."));
   document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && current.tab === "code") { e.preventDefault(); runCheck(); }
-  });
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && current.tab === "code" && !modal.open) {
+      e.preventDefault();
+      e.stopPropagation();
+      runCheck();
+    }
+  }, true);
 
   // ------------------------------------------------------------------ console
   const consoleLog = {};
@@ -459,7 +494,6 @@
       logLine(id, "err", err.message);
     } finally {
       setBusy(null);
-      if (current.module === id) renderResults(id);
     }
   }
 
@@ -468,7 +502,16 @@
     t.style.height = "auto";
     t.style.height = Math.min(t.scrollHeight + 2, 140) + "px";
   }
-  $("#consoleIn").addEventListener("input", autosize);
+  $("#consoleIn").addEventListener("input", (e) => {
+    const t = e.target;
+    if (/[\u2018\u2019\u201c\u201d\u2014]/.test(t.value)) {
+      const caret = t.selectionStart;
+      const before = PyEditor.straighten(t.value.slice(0, caret));
+      t.value = before + PyEditor.straighten(t.value.slice(caret));
+      t.setSelectionRange(before.length, before.length);
+    }
+    autosize();
+  });
   $("#consoleIn").addEventListener("keydown", (e) => {
     const t = e.target;
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runConsole(); return; }
@@ -534,7 +577,7 @@
   }
   function togglePanel() {
     const collapsed = panel.classList.toggle("collapsed");
-    panel.style.setProperty("--panel-h", collapsed ? "48px" : (panelPx ? panelPx + "px" : "40%"));
+    panel.style.setProperty("--panel-h", collapsed ? "48px" : (panelPx && panelPx > 120 ? panelPx + "px" : "40%"));
     $("#panelToggle").textContent = collapsed ? "▴" : "▾";
     $("#panelToggle").setAttribute("aria-label", collapsed ? "Expand panel" : "Collapse panel");
   }
@@ -721,15 +764,31 @@
       return;
     }
     try {
-      const cache = await caches.open("pyde-" + APP_VERSION);
-      const have = (await cache.keys()).length;
-      if (have >= ASSET_COUNT) { setOffline("ok", "Ready for offline ✓"); return; }
-      setOffline("", `Saving for offline… ${Math.round((100 * have) / ASSET_COUNT)}%`);
+      const mine = "pyde-" + APP_VERSION;
+      const names = await caches.keys();
+      if (!names.includes(mine) && names.some((n) => n.startsWith("pyde-") && n !== mine) && navigator.serviceWorker.controller) {
+        // a newer version took over while this page was open
+        setOffline("ok", "Update ready: reopen the app");
+        return;
+      }
+      const have = names.includes(mine) ? (await (await caches.open(mine)).keys()).length : 0;
+      if (have >= ASSET_COUNT) {
+        setOffline("ok", "Ready for offline ✓");
+        navigator.storage?.persist?.().catch(() => {});   // ask the OS not to clear the app's storage
+        return;
+      }
+      setOffline("", navigator.onLine === false ? "Offline: connect once to finish saving" : `Saving for offline… ${Math.round((100 * have) / ASSET_COUNT)}%`);
+      // an interrupted first download leaves no service worker installing: start it again
+      if (have === lastHave && ++stalls % 10 === 0) navigator.serviceWorker.register("sw.js").catch(() => {});
+      if (have !== lastHave) stalls = 0;
+      lastHave = have;
     } catch {
       setOffline("", "Saving for offline…");
     }
     setTimeout(pollOffline, 1500);
   }
+  let lastHave = -1;
+  let stalls = 0;
 
   function renderInstallCard() {
     const slot = $("#install-card");
@@ -762,6 +821,22 @@
     });
   }
 
+  // ------------------------------------------------------------------ iPad on-screen keyboard
+  if (isIOS() && window.visualViewport) {
+    const vv = window.visualViewport;
+    const fit = () => {
+      if (vv.scale > 1.01) return;                       // the user pinch-zoomed: leave the layout alone
+      const keyboardOpen = window.innerHeight - vv.height > 120;
+      app.style.height = keyboardOpen ? `${Math.round(vv.height)}px` : "";
+      if (keyboardOpen) {
+        window.scrollTo(0, 0);
+        const ed = activeEditor();
+        if (ed && ed.hasFocus()) requestAnimationFrame(() => ed.revealCursor());
+      }
+    };
+    vv.addEventListener("resize", fit);
+  }
+
   // ------------------------------------------------------------------ boot
   window.addEventListener("pagehide", () => { for (const id of Object.keys(editors)) flushSave(id); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) for (const id of Object.keys(editors)) flushSave(id); });
@@ -770,4 +845,5 @@
   startWorker();
   route();
   registerServiceWorker();
+  if (!wasmOk) showFatal("This browser doesn't support WebAssembly exception handling (WebAssembly.Tag)");
 })();

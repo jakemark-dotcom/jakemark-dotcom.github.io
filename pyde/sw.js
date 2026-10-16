@@ -1,5 +1,5 @@
 /* Service worker: stores the whole app (including Python itself) on the device so it works offline. */
-const VERSION = "b59c89822ab2";            // replaced at build time - changes whenever any file changes
+const VERSION = "6134edc8a325";            // replaced at build time - changes whenever any file changes
 const CACHE = `pyde-${VERSION}`;
 const ASSETS = [
   "./",

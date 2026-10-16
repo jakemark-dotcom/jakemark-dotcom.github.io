@@ -185,7 +185,7 @@ code, pre, kbd, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consol
 .code { display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; position: relative; }
 .toolbar .spacer, .panel-bar .spacer { flex: 1; }
-.toolbar select { min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); padding: 0 10px; max-width: 220px; font-size: 14.5px; }
+.toolbar select { min-height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); padding: 0 10px; max-width: 220px; font-size: 16px; }
 .toolbar .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; color: var(--muted); }
 .keys { display: inline-flex; gap: 4px; }
 .keys button { min-width: 40px; min-height: 40px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); font-size: 17px; }
@@ -236,7 +236,7 @@ code, pre, kbd, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consol
 #consoleOut .chip-btn { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 2px 8px; font: 13px ui-monospace, Menlo, monospace; margin: 4px 4px 0 0; }
 .console-in { display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 .console-in .prompt { font: 14px ui-monospace, Menlo, monospace; color: var(--muted); padding-bottom: 9px; }
-#consoleIn { flex: 1; resize: none; min-height: 40px; max-height: 140px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--bg); font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+#consoleIn { flex: 1; resize: none; min-height: 40px; max-height: 140px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; background: var(--bg); font: 16px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* ------------------------------------------------------------------ modal + toast */
 dialog { border: 0; padding: 0; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); width: min(860px, 94vw); max-height: 88vh; }
