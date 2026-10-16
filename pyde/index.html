@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python for Data Engineering</title>
+<meta name="description" content="Learn Python for data engineering with hands-on exercises, instant checks and an ETL capstone. Runs offline.">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PyDE">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="Course menu">
+    <div class="brand">
+      <img src="icon-192.png" alt="" width="36" height="36">
+      <div><strong>PyDE</strong><span>Python for Data Engineering</span></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="offline" class="offline"><span class="dot"></span><span class="txt">Checking offline status…</span></div>
+      <button id="settingsBtn" class="ghost">Settings &amp; backup</button>
+    </div>
+  </aside>
+  <div id="scrim" hidden></div>
+
+  <main id="main">
+    <header id="topbar">
+      <button id="menuBtn" class="icon-btn" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <h1 id="title">Python for Data Engineering</h1>
+      <div id="tabs" class="seg" role="tablist" hidden>
+        <button role="tab" data-tab="learn">Learn</button>
+        <button role="tab" data-tab="code">Code</button>
+      </div>
+      <span id="pyStatus" class="pill loading" title="Python status"><span class="dot"></span><span class="txt">Starting Python…</span></span>
+    </header>
+
+    <section id="view-page" class="view page" tabindex="-1"></section>
+
+    <section id="view-code" class="view code" hidden>
+      <div class="toolbar">
+        <button id="checkBtn" class="primary"><span class="ico">▶</span> Check</button>
+        <button id="pipelineBtn" class="secondary" hidden>Run pipeline</button>
+        <label id="flakyWrap" class="check" hidden><input type="checkbox" id="flaky"> Flaky API</label>
+        <select id="jumpSel" aria-label="Jump to an exercise"></select>
+        <span class="spacer"></span>
+        <div class="keys" aria-label="Editing keys">
+          <button data-key="indent" title="Indent (Tab)">⇥</button>
+          <button data-key="dedent" title="Dedent (Shift+Tab)">⇤</button>
+          <button data-key="comment" title="Comment (⌘/)">#</button>
+          <button data-key="undo" title="Undo">↶</button>
+          <button data-key="redo" title="Redo">↷</button>
+        </div>
+        <button id="moreBtn" class="icon-btn" aria-label="More actions" aria-haspopup="menu">⋯</button>
+        <div id="moreMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-act="solution">Show solution</button>
+          <button role="menuitem" data-act="reset">Reset to starter code</button>
+          <button role="menuitem" data-act="lesson">Back to the lesson</button>
+        </div>
+      </div>
+      <div id="editorHost"></div>
+      <div id="splitter" role="separator" aria-label="Resize results panel"><span></span></div>
+      <div id="panel">
+        <div class="panel-bar">
+          <div class="seg small" role="tablist">
+            <button data-ptab="results" class="on">Results</button>
+            <button data-ptab="console">Console</button>
+          </div>
+          <span class="spacer"></span>
+          <button id="stopBtn" class="danger small" hidden>Stop</button>
+          <button id="clearConsole" class="ghost small" hidden>Clear</button>
+          <button id="panelToggle" class="icon-btn small" aria-label="Collapse panel">▾</button>
+        </div>
+        <div id="results" class="ptab"></div>
+        <div id="console" class="ptab" hidden>
+          <div id="consoleOut" aria-live="polite"></div>
+          <div class="console-in">
+            <span class="prompt">&gt;&gt;&gt;</span>
+            <textarea id="consoleIn" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Python console input"></textarea>
+            <button id="consoleRun" class="primary small">Run</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="modal">
+  <form method="dialog" class="modal-inner">
+    <header><h2 id="modalTitle"></h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+    <div id="modalBody"></div>
+    <footer id="modalFoot"></footer>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+
+<script src="editor.js"></script>
+<script src="course.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
