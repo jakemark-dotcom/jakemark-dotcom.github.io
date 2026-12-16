@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gmail Sweep</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      max-width: 42rem;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+      color: #1a1a1a;
+      background: #fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        color: #e8e8e8;
+        background: #121212;
+      }
+      a { color: #8ab4f8; }
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    p { margin: 1rem 0; }
+    a { color: #1a56db; }
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #ccc;
+      font-size: 0.9rem;
+    }
+    @media (prefers-color-scheme: dark) {
+      footer { border-top-color: #444; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Gmail Sweep</h1>
+
+  <p>
+    Gmail Sweep is a personal tool that Jake runs himself to organize his own two Gmail inboxes.
+    It applies labels, archives messages, and moves clutter to Trash so inboxes stay manageable.
+  </p>
+
+  <p>
+    The tool uses Google&rsquo;s Gmail API with the <code>gmail.modify</code> permission, and only on
+    Jake&rsquo;s own Google accounts. It does not send email and does not share data with anyone.
+  </p>
+
+  <footer>
+    <p><a href="privacy.html">Privacy policy</a></p>
+  </footer>
+</body>
+</html>
